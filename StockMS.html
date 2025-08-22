@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Stock Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .stock-card {
+            transition: all 0.3s ease;
+        }
+        .stock-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .modal-backdrop {
+            backdrop-filter: blur(5px);
+        }
+        .transaction-row {
+            transition: background-color 0.2s ease;
+        }
+        .transaction-row:hover {
+            background-color: #f9fafb;
+        }
+        .notification {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        .stock-level-low {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        .stock-level-medium {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .stock-level-high {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-boxes text-blue-600 text-2xl mr-3"></i>
+                    <h1 class="text-xl font-bold text-gray-900">Stock Management System</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="showDashboard()" class="text-gray-600 hover:text-blue-600 transition-colors">
+                        <i class="fas fa-chart-line text-xl"></i>
+                    </button>
+                    <button onclick="showTransactions()" class="text-gray-600 hover:text-blue-600 transition-colors">
+                        <i class="fas fa-history text-xl"></i>
+                    </button>
+                    <button onclick="showAddMaterialModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center">
+                        <i class="fas fa-plus mr-2"></i>
+                        Add Material
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Dashboard Section -->
+        <div id="dashboardSection" class="hidden fade-in">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Dashboard</h2>
+            
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Total Materials</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalMaterials">0</p>
+                        </div>
+                        <div class="bg-blue-100 p-3 rounded-full">
+                            <i class="fas fa-box text-blue-600"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Total Stock Value</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalStockValue">$0</p>
+                        </div>
+                        <div class="bg-green-100 p-3 rounded-full">
+                            <i class="fas fa-dollar-sign text-green-600"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Low Stock Items</p>
+                            <p class="text-2xl font-bold text-gray-900" id="lowStockCount">0</p>
+                        </div>
+                        <div class="bg-red-100 p-3 rounded-full">
+                            <i class="fas fa-exclamation-triangle text-red-600"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Total Transactions</p>
+                            <p class="text-2xl font-bold text-gray-900" id="totalTransactions">0</p>
+                        </div>
+                        <div class="bg-purple-100 p-3 rounded-full">
+                            <i class="fas fa-exchange-alt text-purple-600"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Transactions</h3>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="text-left py-2 px-4">Material</th>
+                                <th class="text-left py-2 px-4">Type</th>
+                                <th class="text-left py-2 px-4">Quantity</th>
+                                <th class="text-left py-2 px-4">Price</th>
+                                <th class="text-left py-2 px-4">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTransactions">
+                            <!-- Recent transactions will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Materials List Section -->
+        <div id="materialsSection">
+            <!-- Search and Filter -->
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <div class="flex flex-col md:flex-row gap-4">
+                    <div class="flex-1">
+                        <div class="relative">
+                            <input type="text" id="searchInput" placeholder="Search materials..." 
+                                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                    </div>
+                    <select id="categoryFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Hardware">Hardware</option>
+                        <option value="Office Supplies">Office Supplies</option>
+                        <option value="Raw Materials">Raw Materials</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <select id="stockFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">All Stock Levels</option>
+                        <option value="low">Low Stock</option>
+                        <option value="medium">Medium Stock</option>
+                        <option value="high">High Stock</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Materials Grid -->
+            <div id="materialsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Material cards will be generated by JavaScript -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden text-center py-12">
+                <i class="fas fa-box-open text-gray-300 text-6xl mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-600 mb-2">No materials found</h3>
+                <p class="text-gray-500 mb-4">Start by adding your first material</p>
+                <button onclick="showAddMaterialModal()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                    Add Material
+                </button>
+            </div>
+        </div>
+
+        <!-- Transactions Section -->
+        <div id="transactionsSection" class="hidden fade-in">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Transaction History</h2>
+            
+            <div class="bg-white rounded-lg shadow">
+                <div class="p-6 border-b">
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="flex-1">
+                            <input type="text" id="transactionSearch" placeholder="Search transactions..." 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        </div>
+                        <select id="transactionTypeFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="">All Types</option>
+                            <option value="in">Stock In</option>
+                            <option value="out">Stock Out</option>
+                        </select>
+                        <button onclick="exportTransactions()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                            <i class="fas fa-download mr-2"></i>Export
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Date</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Material</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Type</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Quantity</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Unit Price</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Total Value</th>
+                                <th class="text-left py-3 px-4 font-semibold text-gray-700">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTable">
+                            <!-- Transactions will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Add/Edit Material Modal -->
+    <div id="materialModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 transition-opacity modal-backdrop" onclick="closeMaterialModal()">
+                <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <form id="materialForm" class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4" id="materialModalTitle">Add New Material</h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Material Name *</label>
+                                    <input type="text" id="materialName" required 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">SKU/Code</label>
+                                    <input type="text" id="materialSku" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                                    <select id="materialCategory" 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <option value="Electronics">Electronics</option>
+                                        <option value="Hardware">Hardware</option>
+                                        <option value="Office Supplies">Office Supplies</option>
+                                        <option value="Raw Materials">Raw Materials</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Initial Quantity *</label>
+                                    <input type="number" id="materialQuantity" required min="0" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Unit Price ($) *</label>
+                                    <input type="number" id="materialPrice" required min="0" step="0.01" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Minimum Stock Level</label>
+                                    <input type="number" id="materialMinStock" min="0" value="10" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                                    <textarea id="materialDescription" rows="3" 
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Save Material
+                        </button>
+                        <button type="button" onclick="closeMaterialModal()" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction Modal -->
+    <div id="transactionModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 transition-opacity modal-backdrop" onclick="closeTransactionModal()">
+                <div class="absolute inset-0 bg-gray-500 opacity-75"></div>
+            </div>
+
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <form id="transactionForm" class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
+                            <h3 class="text-lg leading-6 font-medium text-gray-900 mb-4" id="transactionModalTitle">Record Transaction</h3>
+                            
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Material *</label>
+                                    <select id="transactionMaterial" required 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <option value="">Select a material</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Transaction Type *</label>
+                                    <select id="transactionType" required 
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <option value="in">Stock In</option>
+                                        <option value="out">Stock Out</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Quantity *</label>
+                                    <input type="number" id="transactionQuantity" required min="1" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Unit Price ($) *</label>
+                                    <input type="number" id="transactionPrice" required min="0" step="0.01" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                                    <input type="datetime-local" id="transactionDate" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                                    <textarea id="transactionNotes" rows="3" 
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                        <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:ml-3 sm:w-auto sm:text-sm">
+                            Record Transaction
+                        </button>
+                        <button type="button" onclick="closeTransactionModal()" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Container -->
+    <div id="notifications" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        // Data Management
+        let materials = JSON.parse(localStorage.getItem('materials')) || [];
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let currentEditingMaterialId = null;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMaterials();
+            updateDashboardStats();
+            setupEventListeners();
+            updateTransactionMaterialOptions();
+            
+            // Set current date/time for transaction form
+            const now = new Date();
+            document.getElementById('transactionDate').value = now.toISOString().slice(0, 16);
+        });
+
+        // Event Listeners
+        function setupEventListeners() {
+            document.getElementById('materialForm').addEventListener('submit', handleMaterialSubmit);
+            document.getElementById('transactionForm').addEventListener('submit', handleTransactionSubmit);
+            document.getElementById('searchInput').addEventListener('input', filterMaterials);
+            document.getElementById('categoryFilter').addEventListener('change', filterMaterials);
+            document.getElementById('stockFilter').addEventListener('change', filterMaterials);
+            document.getElementById('transactionSearch').addEventListener('input', filterTransactions);
+            document.getElementById('transactionTypeFilter').addEventListener('change', filterTransactions);
+        }
+
+        // Material Management Functions
+        function showAddMaterialModal() {
+            currentEditingMaterialId = null;
+            document.getElementById('materialModalTitle').textContent = 'Add New Material';
+            document.getElementById('materialForm').reset();
+            document.getElementById('materialModal').classList.remove('hidden');
+        }
+
+        function showEditMaterialModal(materialId) {
+            currentEditingMaterialId = materialId;
+            const material = materials.find(m => m.id === materialId);
+            if (!material) return;
+
+            document.getElementById('materialModalTitle').textContent = 'Edit Material';
+            document.getElementById('materialName').value = material.name;
+            document.getElementById('materialSku').value = material.sku || '';
+            document.getElementById('materialCategory').value = material.category;
+            document.getElementById('materialQuantity').value = material.quantity;
+            document.getElementById('materialPrice').value = material.price;
+            document.getElementById('materialMinStock').value = material.minStock || 10;
+            document.getElementById('materialDescription').value = material.description || '';
+            document.getElementById('materialModal').classList.remove('hidden');
+        }
+
+        function closeMaterialModal() {
+            document.getElementById('materialModal').classList.add('hidden');
+            currentEditingMaterialId = null;
+        }
+
+        function handleMaterialSubmit(e) {
+            e.preventDefault();
+            
+            const materialData = {
+                name: document.getElementById('materialName').value,
+                sku: document.getElementById('materialSku').value,
+                category: document.getElementById('materialCategory').value,
+                quantity: parseInt(document.getElementById('materialQuantity').value),
+                price: parseFloat(document.getElementById('materialPrice').value),
+                minStock: parseInt(document.getElementById('materialMinStock').value),
+                description: document.getElementById('materialDescription').value,
+                createdAt: new Date().toISOString()
+            };
+
+            if (currentEditingMaterialId) {
+                // Update existing material
+                const index = materials.findIndex(m => m.id === currentEditingMaterialId);
+                materials[index] = { ...materials[index], ...materialData };
+                showNotification('Material updated successfully', 'success');
+            } else {
+                // Add new material
+                materialData.id = Date.now().toString();
+                materials.push(materialData);
+                showNotification('Material added successfully', 'success');
+            }
+
+            saveData();
+            renderMaterials();
+            updateDashboardStats();
+            updateTransactionMaterialOptions();
+            closeMaterialModal();
+        }
+
+        function deleteMaterial(materialId) {
+            if (confirm('Are you sure you want to delete this material? This will also delete all related transactions.')) {
+                materials = materials.filter(m => m.id !== materialId);
+                transactions = transactions.filter(t => t.materialId !== materialId);
+                saveData();
+                renderMaterials();
+                updateDashboardStats();
+                updateTransactionMaterialOptions();
+                showNotification('Material deleted successfully', 'success');
+            }
+        }
+
+        // Transaction Management
+        function showTransactionModal(materialId = null) {
+            document.getElementById('transactionForm').reset();
+            
+            // Set current date/time
+            const now = new Date();
+            document.getElementById('transactionDate').value = now.toISOString().slice(0, 16);
+            
+            // Pre-select material if provided
+            if (materialId) {
+                const material = materials.find(m => m.id === materialId);
+                if (material) {
+                    document.getElementById('transactionMaterial').value = materialId;
+                    document.getElementById('transactionPrice').value = material.price;
+                }
+            }
+            
+            document.getElementById('transactionModal').classList.remove('hidden');
+        }
+
+        function closeTransactionModal() {
+            document.getElementById('transactionModal').classList.add('hidden');
+        }
+
+        function updateTransactionMaterialOptions() {
+            const select = document.getElementById('transactionMaterial');
+            select.innerHTML = '<option value="">Select a material</option>';
+            
+            materials.forEach(material => {
+                const option = document.createElement('option');
+                option.value = material.id;
+                option.textContent = `${material.name} (${material.quantity} in stock)`;
+                select.appendChild(option);
+            });
+        }
+
+        function handleTransactionSubmit(e) {
+            e.preventDefault();
+            
+            const materialId = document.getElementById('transactionMaterial').value;
+            const material = materials.find(m => m.id === materialId);
+            
+            if (!material) {
+                showNotification('Please select a valid material', 'error');
+                return;
+            }
+            
+            const transactionType = document.getElementById('transactionType').value;
+            const quantity = parseInt(document.getElementById('transactionQuantity').value);
+            const price = parseFloat(document.getElementById('transactionPrice').value);
+            
+            // Validate stock for stock out
+            if (transactionType === 'out' && material.quantity < quantity) {
+                showNotification('Insufficient stock for this transaction', 'error');
+                return;
+            }
+            
+            const transactionData = {
+                id: Date.now().toString(),
+                materialId: materialId,
+                type: transactionType,
+                quantity: quantity,
+                price: price,
+                date: document.getElementById('transactionDate').value,
+                notes: document.getElementById('transactionNotes').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            // Update material quantity
+            if (transactionType === 'in') {
+                material.quantity += quantity;
+            } else {
+                material.quantity -= quantity;
+            }
+            
+            // Update material price if different
+            if (price !== material.price) {
+                material.price = price;
+            }
+            
+            transactions.push(transactionData);
+            saveData();
+            renderMaterials();
+            updateDashboardStats();
+            closeTransactionModal();
+            showNotification(`Transaction recorded successfully`, 'success');
+        }
+
+        // Rendering Functions
+        function renderMaterials() {
+            const materialsGrid = document.getElementById('materialsGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (materials.length === 0) {
+                materialsGrid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            
+            materialsGrid.innerHTML = materials.map(material => {
+                const stockLevel = getStockLevel(material.quantity, material.minStock);
+                const stockClass = stockLevel === 'low' ? 'stock-level-low' : 
+                                 stockLevel === 'medium' ? 'stock-level-medium' : 'stock-level-high';
+                const stockIcon = stockLevel === 'low' ? 'fa-exclamation-triangle' : 
+                                stockLevel === 'medium' ? 'fa-minus-circle' : 'fa-check-circle';
+                
+                return `
+                    <div class="stock-card bg-white rounded-lg shadow p-6 fade-in">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex-1">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-1">${material.name}</h3>
+                                ${material.sku ? `<p class="text-sm text-gray-600">SKU: ${material.sku}</p>` : ''}
+                                <p class="text-sm text-gray-600">${material.category}</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-medium ${stockClass}">
+                                <i class="fas ${stockIcon} mr-1"></i>${stockLevel.charAt(0).toUpperCase() + stockLevel.slice(1)}
+                            </span>
+                        </div>
+                        
+                        <div class="space-y-2 mb-4">
+                            <div class="flex justify-between">
+                                <span class="text-sm text-gray-600">Stock:</span>
+                                <span class="font-medium">${material.quantity} units</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-gray-600">Unit Price:</span>
+                                <span class="font-medium">$${material.price.toFixed(2)}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm text-gray-600">Total Value:</span>
+                                <span class="font-semibold text-green-600">$${(material.quantity * material.price).toFixed(2)}</span>
+                            </div>
+                            ${material.minStock ? `
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Min Stock:</span>
+                                    <span class="font-medium">${material.minStock} units</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <button onclick="showTransactionModal('${material.id}')" 
+                                    class="text-blue-600 hover:text-blue-800 transition-colors text-sm">
+                                <i class="fas fa-exchange-alt mr-1"></i>Record Transaction
+                            </button>
+                            <div class="flex space-x-2">
+                                <button onclick="showEditMaterialModal('${material.id}')" 
+                                        class="text-gray-600 hover:text-gray-800 transition-colors" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteMaterial('${material.id}')" 
+                                        class="text-red-600 hover:text-red-800 transition-colors" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getStockLevel(quantity, minStock) {
+            if (quantity <= minStock) return 'low';
+            if (quantity <= minStock * 2) return 'medium';
+            return 'high';
+        }
+
+        function filterMaterials() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const stockFilter = document.getElementById('stockFilter').value;
+            
+            let filteredMaterials = materials;
+            
+            if (searchTerm) {
+                filteredMaterials = filteredMaterials.filter(material => 
+                    material.name.toLowerCase().includes(searchTerm) ||
+                    (material.sku && material.sku.toLowerCase().includes(searchTerm)) ||
+                    material.category.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            if (categoryFilter) {
+                filteredMaterials = filteredMaterials.filter(material => material.category === categoryFilter);
+            }
+            
+            if (stockFilter) {
+                filteredMaterials = filteredMaterials.filter(material => {
+                    const level = getStockLevel(material.quantity, material.minStock);
+                    return level === stockFilter;
+                });
+            }
+            
+            // Temporarily replace materials array for rendering
+            const originalMaterials = materials;
+            materials = filteredMaterials;
+            renderMaterials();
+            materials = originalMaterials;
+        }
+
+        // Dashboard Functions
+        function showDashboard() {
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            document.getElementById('materialsSection').classList.add('hidden');
+            document.getElementById('transactionsSection').classList.add('hidden');
+            updateDashboardStats();
+            renderRecentTransactions();
+        }
+
+        function showMaterialsList() {
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('materialsSection').classList.remove('hidden');
+            document.getElementById('transactionsSection').classList.add('hidden');
+        }
+
+        function showTransactions() {
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('materialsSection').classList.add('hidden');
+            document.getElementById('transactionsSection').classList.remove('hidden');
+            renderTransactions();
+        }
+
+        function updateDashboardStats() {
+            const totalMaterials = materials.length;
+            const totalStockValue = materials.reduce((sum, material) => sum + (material.quantity * material.price), 0);
+            const lowStockCount = materials.filter(m => getStockLevel(m.quantity, m.minStock) === 'low').length;
+            const totalTransactions = transactions.length;
+            
+            document.getElementById('totalMaterials').textContent = totalMaterials;
+            document.getElementById('totalStockValue').textContent = `$${totalStockValue.toFixed(2)}`;
+            document.getElementById('lowStockCount').textContent = lowStockCount;
+            document.getElementById('totalTransactions').textContent = totalTransactions;
+        }
+
+        function renderRecentTransactions() {
+            const recentTransactions = transactions
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 5);
+            
+            const tbody = document.getElementById('recentTransactions');
+            tbody.innerHTML = recentTransactions.map(transaction => {
+                const material = materials.find(m => m.id === transaction.materialId);
+                const typeIcon = transaction.type === 'in' ? 'fa-arrow-down text-green-600' : 'fa-arrow-up text-red-600';
+                const typeText = transaction.type === 'in' ? 'Stock In' : 'Stock Out';
+                
+                return `
+                    <tr class="transaction-row">
+                        <td class="py-2 px-4">${material ? material.name : 'Unknown'}</td>
+                        <td class="py-2 px-4">
+                            <i class="fas ${typeIcon} mr-1"></i>${typeText}
+                        </td>
+                        <td class="py-2 px-4">${transaction.quantity}</td>
+                        <td class="py-2 px-4">$${transaction.price.toFixed(2)}</td>
+                        <td class="py-2 px-4">${new Date(transaction.date).toLocaleDateString()}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Transactions View
+        function renderTransactions() {
+            const tbody = document.getElementById('transactionsTable');
+            const filteredTransactions = getFilteredTransactions();
+            
+            if (filteredTransactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">No transactions found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filteredTransactions.map(transaction => {
+                const material = materials.find(m => m.id === transaction.materialId);
+                const typeClass = transaction.type === 'in' ? 'text-green-600' : 'text-red-600';
+                const typeIcon = transaction.type === 'in' ? 'fa-arrow-down' : 'fa-arrow-up';
+                const typeText = transaction.type === 'in' ? 'Stock In' : 'Stock Out';
+                const totalValue = transaction.quantity * transaction.price;
+                
+                return `
+                    <tr class="transaction-row border-b">
+                        <td class="py-3 px-4">${new Date(transaction.date).toLocaleString()}</td>
+                        <td class="py-3 px-4">${material ? material.name : 'Unknown'}</td>
+                        <td class="py-3 px-4">
+                            <span class="${typeClass}">
+                                <i class="fas ${typeIcon} mr-1"></i>${typeText}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">${transaction.quantity}</td>
+                        <td class="py-3 px-4">$${transaction.price.toFixed(2)}</td>
+                        <td class="py-3 px-4 font-medium">$${totalValue.toFixed(2)}</td>
+                        <td class="py-3 px-4 text-sm text-gray-600">${transaction.notes || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function getFilteredTransactions() {
+            const searchTerm = document.getElementById('transactionSearch').value.toLowerCase();
+            const typeFilter = document.getElementById('transactionTypeFilter').value;
+            
+            let filtered = transactions;
+            
+            if (searchTerm) {
+                filtered = filtered.filter(transaction => {
+                    const material = materials.find(m => m.id === transaction.materialId);
+                    return material && (
+                        material.name.toLowerCase().includes(searchTerm) ||
+                        (material.sku && material.sku.toLowerCase().includes(searchTerm)) ||
+                        transaction.notes.toLowerCase().includes(searchTerm)
+                    );
+                });
+            }
+            
+            if (typeFilter) {
+                filtered = filtered.filter(transaction => transaction.type === typeFilter);
+            }
+            
+            return filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        function filterTransactions() {
+            renderTransactions();
+        }
+
+        // Export Functions
+        function exportTransactions() {
+            const filteredTransactions = getFilteredTransactions();
+            const csvContent = generateTransactionCSV(filteredTransactions);
+            downloadCSV(csvContent, 'transactions.csv');
+            showNotification('Transactions exported successfully', 'success');
+        }
+
+        function generateTransactionCSV(transactions) {
+            const headers = ['Date', 'Material', 'Type', 'Quantity', 'Unit Price', 'Total Value', 'Notes'];
+            const rows = transactions.map(transaction => {
+                const material = materials.find(m => m.id === transaction.materialId);
+                const typeText = transaction.type === 'in' ? 'Stock In' : 'Stock Out';
+                const totalValue = transaction.quantity * transaction.price;
+                
+                return [
+                    new Date(transaction.date).toLocaleString(),
+                    material ? material.name : 'Unknown',
+                    typeText,
+                    transaction.quantity,
+                    transaction.price.toFixed(2),
+                    totalValue.toFixed(2),
+                    transaction.notes || ''
+                ];
+            });
+            
+            return [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+        }
+
+        function downloadCSV(content, filename) {
+            const blob = new Blob([content], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Utility Functions
+        function saveData() {
+            localStorage.setItem('materials', JSON.stringify(materials));
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            notification.className = `notification ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg flex items-center space-x-2`;
+            notification.innerHTML = `
+                <i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i>
+                <span>${message}</span>
+            `;
+            
+            document.getElementById('notifications').appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
