@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Stock Management</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7f9;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-danger {
+            background-color: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-success {
+            background-color: #2ecc71;
+        }
+
+        .btn-success:hover {
+            background-color: #27ae60;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .actions button {
+            padding: 6px 10px;
+            font-size: 14px;
+        }
+
+        .stock-low {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .stock-ok {
+            color: #27ae60;
+        }
+
+        .search-filter {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-filter input {
+            flex: 1;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Material Stock Management</h1>
+            <p>Track inventory movements and stock levels</p>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Total Materials</h3>
+                <p id="total-materials">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Low Stock Items</h3>
+                <p id="low-stock">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>Out of Stock</h3>
+                <p id="out-of-stock">0</p>
+            </div>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <h2>Material Movement</h2>
+                <form id="movement-form">
+                    <div class="form-group">
+                        <label for="material">Material Name</label>
+                        <input type="text" id="material" required placeholder="Enter material name">
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" required>
+                            <option value="">Select category</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Hardware">Hardware</option>
+                            <option value="Plumbing">Plumbing</option>
+                            <option value="Electrical">Electrical</option>
+                            <option value="Building">Building Materials</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="quantity">Quantity</label>
+                        <input type="number" id="quantity" required min="1" placeholder="Enter quantity">
+                    </div>
+                    <div class="form-group">
+                        <label for="movement-type">Movement Type</label>
+                        <select id="movement-type" required>
+                            <option value="">Select type</option>
+                            <option value="in">Stock In</option>
+                            <option value="out">Stock Out</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">Notes (Optional)</label>
+                        <input type="text" id="notes" placeholder="Additional information">
+                    </div>
+                    <button type="submit" class="btn-success">Record Movement</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Current Inventory</h2>
+                <div class="search-filter">
+                    <input type="text" id="search" placeholder="Search materials...">
+                    <select id="category-filter">
+                        <option value="">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Hardware">Hardware</option>
+                        <option value="Plumbing">Plumbing</option>
+                        <option value="Electrical">Electrical</option>
+                        <option value="Building">Building Materials</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="inventory-table">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Category</th>
+                                <th>Stock</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Table content will be generated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize materials array from localStorage or empty array
+            let materials = JSON.parse(localStorage.getItem('materials')) || [];
+            
+            // DOM elements
+            const movementForm = document.getElementById('movement-form');
+            const inventoryTable = document.getElementById('inventory-table');
+            const searchInput = document.getElementById('search');
+            const categoryFilter = document.getElementById('category-filter');
+            const totalMaterialsEl = document.getElementById('total-materials');
+            const lowStockEl = document.getElementById('low-stock');
+            const outOfStockEl = document.getElementById('out-of-stock');
+            
+            // Render inventory table
+            function renderInventory() {
+                const searchTerm = searchInput.value.toLowerCase();
+                const categoryTerm = categoryFilter.value;
+                
+                // Filter materials based on search and category
+                const filteredMaterials = materials.filter(material => {
+                    const matchesSearch = material.name.toLowerCase().includes(searchTerm);
+                    const matchesCategory = categoryTerm === '' || material.category === categoryTerm;
+                    return matchesSearch && matchesCategory;
+                });
+                
+                // Clear table
+                inventoryTable.querySelector('tbody').innerHTML = '';
+                
+                // Add rows for each material
+                filteredMaterials.forEach(material => {
+                    const row = document.createElement('tr');
+                    
+                    // Determine stock status
+                    let status = '';
+                    let statusClass = '';
+                    if (material.quantity === 0) {
+                        status = 'Out of Stock';
+                        statusClass = 'stock-low';
+                    } else if (material.quantity < 10) {
+                        status = 'Low Stock';
+                        statusClass = 'stock-low';
+                    } else {
+                        status = 'In Stock';
+                        statusClass = 'stock-ok';
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${material.name}</td>
+                        <td>${material.category}</td>
+                        <td>${material.quantity}</td>
+                        <td class="${statusClass}">${status}</td>
+                        <td class="actions">
+                            <button class="btn-success stock-in-btn" data-material="${material.name}">+</button>
+                            <button class="btn-danger stock-out-btn" data-material="${material.name}">-</button>
+                        </td>
+                    `;
+                    
+                    inventoryTable.querySelector('tbody').appendChild(row);
+                });
+                
+                // Add event listeners to action buttons
+                document.querySelectorAll('.stock-in-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const materialName = this.getAttribute('data-material');
+                        document.getElementById('material').value = materialName;
+                        document.getElementById('movement-type').value = 'in';
+                        document.getElementById('quantity').value = 1;
+                        document.getElementById('quantity').focus();
+                    });
+                });
+                
+                document.querySelectorAll('.stock-out-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const materialName = this.getAttribute('data-material');
+                        document.getElementById('material').value = materialName;
+                        document.getElementById('movement-type').value = 'out';
+                        document.getElementById('quantity').value = 1;
+                        document.getElementById('quantity').focus();
+                    });
+                });
+                
+                // Update statistics
+                updateStatistics();
+            }
+            
+            // Update dashboard statistics
+            function updateStatistics() {
+                totalMaterialsEl.textContent = materials.length;
+                
+                const lowStockCount = materials.filter(m => m.quantity > 0 && m.quantity < 10).length;
+                lowStockEl.textContent = lowStockCount;
+                
+                const outOfStockCount = materials.filter(m => m.quantity === 0).length;
+                outOfStockEl.textContent = outOfStockCount;
+            }
+            
+            // Handle form submission
+            movementForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const materialName = document.getElementById('material').value.trim();
+                const category = document.getElementById('category').value;
+                const quantity = parseInt(document.getElementById('quantity').value);
+                const movementType = document.getElementById('movement-type').value;
+                const notes = document.getElementById('notes').value.trim();
+                
+                if (!materialName || !category || !quantity || !movementType) {
+                    alert('Please fill in all required fields');
+                    return;
+                }
+                
+                // Find existing material or create new one
+                let material = materials.find(m => m.name.toLowerCase() === materialName.toLowerCase());
+                
+                if (!material) {
+                    // Create new material
+                    material = {
+                        id: Date.now(),
+                        name: materialName,
+                        category: category,
+                        quantity: 0,
+                        history: []
+                    };
+                    materials.push(material);
+                }
+                
+                // Update quantity based on movement type
+                if (movementType === 'in') {
+                    material.quantity += quantity;
+                } else if (movementType === 'out') {
+                    if (material.quantity < quantity) {
+                        alert(`Cannot remove ${quantity} items. Only ${material.quantity} available.`);
+                        return;
+                    }
+                    material.quantity -= quantity;
+                }
+                
+                // Add to history
+                material.history.push({
+                    date: new Date().toISOString(),
+                    type: movementType,
+                    quantity: quantity,
+                    notes: notes
+                });
+                
+                // Save to localStorage
+                localStorage.setItem('materials', JSON.stringify(materials));
+                
+                // Reset form
+                movementForm.reset();
+                
+                // Update UI
+                renderInventory();
+                
+                alert(`Successfully recorded ${movementType === 'in' ? 'stock in' : 'stock out'} for ${materialName}`);
+            });
+            
+            // Add event listeners for search and filter
+            searchInput.addEventListener('input', renderInventory);
+            categoryFilter.addEventListener('change', renderInventory);
+            
+            // Initial render
+            renderInventory();
+        });
+    </script>
+</body>
+</html>
